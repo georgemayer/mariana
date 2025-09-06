@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mariana-router
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: mariana-router }
+  template:
+    metadata:
+      labels: { app: mariana-router }
+    spec:
+      containers:
+        - name: router
+          image: <image-router>
+          env:
+            - name: MAR_ADDR
+              value: ":19021"
+            - name: MAR_COORD
+              value: "http://mariana-coordinator:19001"
+          ports:
+            - containerPort: 19021
+            - containerPort: 19022
+          readinessProbe:
+            httpGet: { path: /health, port: 19021 }
+            initialDelaySeconds: 2
+            periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mariana-router
+spec:
+  selector: { app: mariana-router }
+  ports:
+    - name: http
+      port: 19021
+      targetPort: 19021
+    - name: grpc
+      port: 19022
+      targetPort: 19022
+  type: ClusterIP
+

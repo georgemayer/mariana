@@ -1,0 +1,37 @@
+image:
+  repository: mariana
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+coordinator:
+  replicaCount: 1
+  image:
+    repository: mariana-coord
+    tag: latest
+  service:
+    port: 19001
+
+router:
+  replicaCount: 1
+  image:
+    repository: mariana-router
+    tag: latest
+  service:
+    httpPort: 19021
+    grpcPort: 19022
+
+# data nodes
+server:
+  replicaCount: 2
+  image:
+    repository: mariana-datanode
+    tag: latest
+  env:
+    memSoftLimitBytes: 268435456
+    minRetentionSeconds: 0
+    evictWeights: {}
+  service:
+    port: 19011
+
+resources: {}
+

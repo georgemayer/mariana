@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mariana.fullname" . }}-coordinator
+  labels: { app: {{ include "mariana.name" . }}, component: coordinator }
+spec:
+  replicas: {{ .Values.coordinator.replicaCount }}
+  selector:
+    matchLabels: { app: {{ include "mariana.name" . }}, component: coordinator }
+  template:
+    metadata:
+      labels: { app: {{ include "mariana.name" . }}, component: coordinator }
+    spec:
+      containers:
+        - name: coordinator
+          image: "{{ .Values.coordinator.image.repository }}:{{ .Values.coordinator.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: MAR_ADDR
+              value: ":{{ .Values.coordinator.service.port }}"
+          ports:
+            - containerPort: {{ .Values.coordinator.service.port }}
+          readinessProbe:
+            httpGet: { path: /health, port: {{ .Values.coordinator.service.port }} }
+            initialDelaySeconds: 2
+            periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mariana.fullname" . }}-coordinator
+  labels: { app: {{ include "mariana.name" . }}, component: coordinator }
+spec:
+  selector: { app: {{ include "mariana.name" . }}, component: coordinator }
+  ports:
+    - name: http
+      port: {{ .Values.coordinator.service.port }}
+      targetPort: {{ .Values.coordinator.service.port }}
+

@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mariana.fullname" . }}-router
+  labels: { app: {{ include "mariana.name" . }}, component: router }
+spec:
+  replicas: {{ .Values.router.replicaCount }}
+  selector:
+    matchLabels: { app: {{ include "mariana.name" . }}, component: router }
+  template:
+    metadata:
+      labels: { app: {{ include "mariana.name" . }}, component: router }
+    spec:
+      containers:
+        - name: router
+          image: "{{ .Values.router.image.repository }}:{{ .Values.router.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: MAR_ADDR
+              value: ":{{ .Values.router.service.httpPort }}"
+            - name: MAR_COORD
+              value: "http://{{ include "mariana.fullname" . }}-coordinator:{{ .Values.coordinator.service.port }}"
+          ports:
+            - containerPort: {{ .Values.router.service.httpPort }}
+            - containerPort: {{ .Values.router.service.grpcPort }}
+          readinessProbe:
+            httpGet: { path: /health, port: {{ .Values.router.service.httpPort }} }
+            initialDelaySeconds: 2
+            periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mariana.fullname" . }}-router
+  labels: { app: {{ include "mariana.name" . }}, component: router }
+spec:
+  selector: { app: {{ include "mariana.name" . }}, component: router }
+  ports:
+    - name: http
+      port: {{ .Values.router.service.httpPort }}
+      targetPort: {{ .Values.router.service.httpPort }}
+    - name: grpc
+      port: {{ .Values.router.service.grpcPort }}
+      targetPort: {{ .Values.router.service.grpcPort }}
+

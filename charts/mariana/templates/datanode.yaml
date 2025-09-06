@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mariana.fullname" . }}-datanode
+  labels: { app: {{ include "mariana.name" . }}, component: datanode }
+spec:
+  replicas: {{ .Values.server.replicaCount }}
+  selector:
+    matchLabels: { app: {{ include "mariana.name" . }}, component: datanode }
+  template:
+    metadata:
+      labels: { app: {{ include "mariana.name" . }}, component: datanode }
+    spec:
+      containers:
+        - name: datanode
+          image: "{{ .Values.server.image.repository }}:{{ .Values.server.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: MAR_ADDR
+              value: ":{{ .Values.server.service.port }}"
+            - name: MAR_COORD
+              value: "http://{{ include "mariana.fullname" . }}-coordinator:{{ .Values.coordinator.service.port }}"
+            - name: MAR_MEM_SOFT_LIMIT_BYTES
+              value: "{{ .Values.server.env.memSoftLimitBytes }}"
+            - name: MAR_MIN_RETENTION_SECONDS
+              value: "{{ .Values.server.env.minRetentionSeconds }}"
+          ports:
+            - containerPort: {{ .Values.server.service.port }}
+          readinessProbe:
+            httpGet: { path: /health, port: {{ .Values.server.service.port }} }
+            initialDelaySeconds: 2
+            periodSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mariana.fullname" . }}-datanode
+  labels: { app: {{ include "mariana.name" . }}, component: datanode }
+spec:
+  clusterIP: None
+  selector: { app: {{ include "mariana.name" . }}, component: datanode }
+  ports:
+    - name: http
+      port: {{ .Values.server.service.port }}
+      targetPort: {{ .Values.server.service.port }}
+
